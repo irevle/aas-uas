@@ -1,0 +1,196 @@
+{{template "header" .}}
+
+<div class="grid grid-cols-1 md:grid-cols-4 gap-6">
+  <!-- Sidebar Panel Pegawai -->
+  <aside class="bg-white border border-gray-200 rounded p-3 h-fit space-y-1 text-sm">
+    <div class="px-3 py-2 text-xs font-semibold uppercase tracking-wide text-gray-500">Menu Pegawai</div>
+    <button type="button" class="staff-nav-btn w-full text-left px-3 py-2 rounded font-medium bg-blue-50 text-blue-700" data-target="#staff-tab-orders">
+      Pesanan Masuk ({{.WaitingCount}})
+    </button>
+    <button type="button" class="staff-nav-btn w-full text-left px-3 py-2 rounded font-medium text-gray-700 hover:bg-gray-100" data-target="#staff-tab-stock">
+      Kelola Stok Buku
+    </button>
+    <button type="button" class="staff-nav-btn w-full text-left px-3 py-2 rounded font-medium text-gray-700 hover:bg-gray-100" data-target="#staff-tab-add">
+      Jual / Tambah Buku
+    </button>
+    {{if isAdmin .User}}
+    <div class="pt-2 mt-2 border-t border-gray-200">
+      <a href="/admin" class="block px-3 py-2 rounded font-medium text-gray-700 hover:bg-gray-100">
+        Buka Dashboard Admin
+      </a>
+    </div>
+    {{end}}
+  </aside>
+
+  <!-- Konten Utama Pegawai -->
+  <div class="md:col-span-3 space-y-6">
+    <!-- Tab 1: Pesanan Customer -->
+    <section id="staff-tab-orders" class="staff-tab bg-white border border-gray-200 rounded">
+      <div class="p-4 border-b border-gray-200 flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h1 class="text-lg font-bold text-gray-900">Pesanan dari Customer</h1>
+          <p class="text-xs text-gray-500">Periksa pesanan masuk, pastikan stok cukup, lalu setujui atau batalkan.</p>
+        </div>
+        <div class="flex gap-1 text-xs">
+          <button type="button" class="btn-filter-order px-2.5 py-1 rounded border border-gray-300 bg-gray-800 text-white" data-status="all">Semua</button>
+          <button type="button" class="btn-filter-order px-2.5 py-1 rounded border border-gray-300 bg-white text-gray-700" data-status="Waiting">Menunggu</button>
+          <button type="button" class="btn-filter-order px-2.5 py-1 rounded border border-gray-300 bg-white text-gray-700" data-status="Done">Disetujui</button>
+        </div>
+      </div>
+
+      <div class="overflow-x-auto">
+        <table class="w-full text-sm text-left">
+          <thead class="bg-gray-50 border-b border-gray-200 text-gray-600">
+            <tr>
+              <th class="px-4 py-3 font-medium">ID</th>
+              <th class="px-4 py-3 font-medium">Customer</th>
+              <th class="px-4 py-3 font-medium">Buku</th>
+              <th class="px-4 py-3 font-medium">Qty</th>
+              <th class="px-4 py-3 font-medium">Bayar</th>
+              <th class="px-4 py-3 font-medium">Status</th>
+              <th class="px-4 py-3 font-medium text-right">Aksi</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-gray-200">
+            {{range .Orders}}
+            <tr class="staff-order-row" data-status="{{.PreorderState}}">
+              <td class="px-4 py-3 text-gray-600">#{{.ID}}</td>
+              <td class="px-4 py-3 font-medium text-gray-900">{{.BuyerName}}</td>
+              <td class="px-4 py-3">{{.ProductName}}</td>
+              <td class="px-4 py-3">{{.Items}}</td>
+              <td class="px-4 py-3 text-xs">{{.Payment}} ({{.PayStatus}})</td>
+              <td class="px-4 py-3">
+                {{if eq .PreorderState "Waiting"}}
+                <span class="px-2 py-0.5 text-xs rounded bg-amber-50 text-amber-700 border border-amber-200">Waiting</span>
+                {{else if eq .PreorderState "Done"}}
+                <span class="px-2 py-0.5 text-xs rounded bg-emerald-50 text-emerald-700 border border-emerald-200">Done</span>
+                {{else}}
+                <span class="px-2 py-0.5 text-xs rounded bg-red-50 text-red-700 border border-red-200">Canceled</span>
+                {{end}}
+              </td>
+              <td class="px-4 py-3 text-right space-x-1">
+                {{if eq .PreorderState "Waiting"}}
+                <button type="button" class="btn-order-decide px-2.5 py-1 text-xs bg-emerald-600 text-white rounded hover:bg-emerald-700"
+                        data-id="{{.ID}}" data-action="approve">
+                  Setujui
+                </button>
+                <button type="button" class="btn-order-decide px-2.5 py-1 text-xs border border-red-300 text-red-600 rounded hover:bg-red-50"
+                        data-id="{{.ID}}" data-action="cancel">
+                  Batalkan
+                </button>
+                {{else}}
+                <span class="text-xs text-gray-400">Selesai</span>
+                {{end}}
+              </td>
+            </tr>
+            {{end}}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Tab 2: Kelola Stok Buku -->
+    <section id="staff-tab-stock" class="staff-tab hidden bg-white border border-gray-200 rounded">
+      <div class="p-4 border-b border-gray-200">
+        <h2 class="text-lg font-bold text-gray-900">Stok & Harga Buku</h2>
+        <p class="text-xs text-gray-500">Tambah stok buku yang habis atau perbarui harga jual.</p>
+      </div>
+
+      <div class="overflow-x-auto">
+        <table class="w-full text-sm text-left">
+          <thead class="bg-gray-50 border-b border-gray-200 text-gray-600">
+            <tr>
+              <th class="px-4 py-3 font-medium">Judul Buku</th>
+              <th class="px-4 py-3 font-medium">Harga (Rp)</th>
+              <th class="px-4 py-3 font-medium">Stok Sekarang</th>
+              <th class="px-4 py-3 font-medium">Tambah Stok Cepat</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-gray-200">
+            {{range .Products}}
+            <tr data-product-id="{{.ID}}">
+              <td class="px-4 py-3">
+                <div class="font-medium text-gray-900">{{.Name}}</div>
+                <div class="text-xs text-gray-500">{{.Author}}</div>
+              </td>
+              <td class="px-4 py-3">{{formatRp .Price}}</td>
+              <td class="px-4 py-3">
+                <span class="stock-value font-semibold {{if eq .Stock 0}}text-red-600{{else}}text-gray-900{{end}}">{{.Stock}}</span>
+              </td>
+              <td class="px-4 py-3">
+                <div class="flex items-center gap-2">
+                  <input type="number" min="1" value="5" placeholder="Jumlah" class="input-add-stock w-20 px-2 py-1 text-sm border border-gray-300 rounded">
+                  <button type="button" class="btn-add-stock px-3 py-1 text-xs bg-blue-600 text-white rounded hover:bg-blue-700" data-id="{{.ID}}">
+                    + Tambah
+                  </button>
+                </div>
+              </td>
+            </tr>
+            {{end}}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Tab 3: Jual / Tambah Buku Baru -->
+    <section id="staff-tab-add" class="staff-tab hidden bg-white border border-gray-200 rounded p-5">
+      <h2 class="text-lg font-bold text-gray-900 mb-1">Jual / Tambah Buku Baru</h2>
+      <p class="text-xs text-gray-500 mb-4">Masukkan data buku baru agar langsung tampil di katalog toko.</p>
+
+      <form id="form-add-book" class="space-y-4 max-w-xl">
+        <div>
+          <label class="block text-sm font-medium text-gray-700 mb-1">Judul Buku</label>
+          <input type="text" name="name" placeholder="Contoh: Perahu Kertas" required
+                 class="w-full px-3 py-2 text-sm border border-gray-300 rounded focus:outline-none focus:border-blue-500">
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Penulis</label>
+            <input type="text" name="author" placeholder="Contoh: Dewi Lestari"
+                   class="w-full px-3 py-2 text-sm border border-gray-300 rounded focus:outline-none focus:border-blue-500">
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Genre</label>
+            <select name="genre" class="w-full px-3 py-2 text-sm border border-gray-300 rounded bg-white focus:outline-none focus:border-blue-500">
+              {{range .Genres}}
+              <option value="{{.Name}}">{{.Name}}</option>
+              {{end}}
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Harga (Rp)</label>
+            <input type="number" name="price" min="1000" placeholder="Contoh: 85000" required
+                   class="w-full px-3 py-2 text-sm border border-gray-300 rounded focus:outline-none focus:border-blue-500">
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Stok Awal</label>
+            <input type="number" name="stock" min="0" value="10" placeholder="Contoh: 10" required
+                   class="w-full px-3 py-2 text-sm border border-gray-300 rounded focus:outline-none focus:border-blue-500">
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-sm font-medium text-gray-700 mb-1">URL Gambar Sampul (Opsional)</label>
+          <input type="text" name="thumbnail" placeholder="https://contoh.com/cover.jpg (boleh dikosongkan)"
+                 class="w-full px-3 py-2 text-sm border border-gray-300 rounded focus:outline-none focus:border-blue-500">
+        </div>
+
+        <div>
+          <label class="block text-sm font-medium text-gray-700 mb-1">Deskripsi Singkat</label>
+          <textarea name="description" rows="3" placeholder="Tulis ringkasan isi buku..."
+                    class="w-full px-3 py-2 text-sm border border-gray-300 rounded focus:outline-none focus:border-blue-500"></textarea>
+        </div>
+
+        <button type="submit" class="px-4 py-2 text-sm font-medium bg-blue-600 text-white rounded hover:bg-blue-700">
+          Simpan & Tampilkan Buku
+        </button>
+      </form>
+    </section>
+  </div>
+</div>
+
+{{template "footer" .}}

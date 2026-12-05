@@ -1,0 +1,50 @@
+{{define "header"}}
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{{.Title}}</title>
+  <link rel="stylesheet" href="/build/css/style.css">
+</head>
+<body class="bg-gray-50 text-gray-800 min-h-screen flex flex-col">
+  <header class="bg-white border-b border-gray-200">
+    <div class="max-w-6xl mx-auto px-4 h-14 flex items-center justify-between gap-4">
+      <div class="flex items-center gap-6">
+        <a href="/" class="text-lg font-bold text-gray-900">Toko Buku</a>
+        <nav class="hidden sm:flex items-center gap-4 text-sm">
+          <a href="/" class="{{if eq .ActiveNav "home"}}text-blue-600 font-semibold{{else}}text-gray-600 hover:text-gray-900{{end}}">Katalog</a>
+          {{if .User}}
+          <a href="/cart" class="{{if eq .ActiveNav "cart"}}text-blue-600 font-semibold{{else}}text-gray-600 hover:text-gray-900{{end}}">
+            Keranjang (<span id="nav-cart-count">{{.CartCount}}</span>)
+          </a>
+          <a href="/orders" class="{{if eq .ActiveNav "orders"}}text-blue-600 font-semibold{{else}}text-gray-600 hover:text-gray-900{{end}}">Pesanan Saya</a>
+          {{if isStaffOrAdmin .User}}
+          <a href="/staff" class="{{if eq .ActiveNav "staff"}}text-blue-600 font-semibold{{else}}text-gray-600 hover:text-gray-900{{end}}">Panel Pegawai</a>
+          {{end}}
+          {{if isAdmin .User}}
+          <a href="/admin" class="{{if eq .ActiveNav "admin"}}text-blue-600 font-semibold{{else}}text-gray-600 hover:text-gray-900{{end}}">Dashboard Admin</a>
+          {{end}}
+          {{end}}
+        </nav>
+      </div>
+
+      <div class="flex items-center gap-3 text-sm">
+        {{if .User}}
+        <span class="text-gray-600">
+          <strong class="text-gray-900">{{.User.Username}}</strong>
+          <span class="ml-1 px-2 py-0.5 text-xs rounded bg-gray-100 border border-gray-200 text-gray-700">{{.User.Role}}</span>
+        </span>
+        <a href="/logout" class="px-3 py-1.5 rounded border border-gray-300 text-gray-700 hover:bg-gray-100">Keluar</a>
+        {{else}}
+        <a href="/login" class="px-3 py-1.5 rounded bg-blue-600 text-white hover:bg-blue-700">Masuk</a>
+        {{end}}
+      </div>
+    </div>
+  </header>
+
+  <!-- Notifikasi status untuk aksi jQuery -->
+  <div id="toast-box" class="hidden fixed bottom-4 right-4 z-50 max-w-sm px-4 py-2.5 rounded border text-sm shadow-sm bg-white"></div>
+
+  <main class="flex-1 max-w-6xl w-full mx-auto px-4 py-6">
+{{end}}

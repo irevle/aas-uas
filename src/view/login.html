@@ -1,0 +1,109 @@
+{{template "header" .}}
+
+<div class="max-w-md mx-auto mt-6 bg-white border border-gray-200 rounded p-6">
+  <div class="flex border-b border-gray-200 mb-4 text-sm">
+    <button type="button" id="tab-login" class="pb-2 px-4 font-semibold {{if not .Register}}border-b-2 border-blue-600 text-blue-600{{else}}text-gray-500{{end}}">
+      Masuk
+    </button>
+    <button type="button" id="tab-register" class="pb-2 px-4 font-semibold {{if .Register}}border-b-2 border-blue-600 text-blue-600{{else}}text-gray-500{{end}}">
+      Daftar Akun
+    </button>
+  </div>
+
+  {{if .Error}}
+  <div class="mb-4 px-3 py-2 text-sm bg-red-50 border border-red-200 text-red-700 rounded">
+    {{.Error}}
+  </div>
+  {{end}}
+
+  <!-- Form Login -->
+  <form id="form-login" method="POST" action="/login" class="space-y-4 {{if .Register}}hidden{{end}}">
+    <input type="hidden" name="action" value="login">
+    <div>
+      <label class="block text-sm font-medium text-gray-700 mb-1">Username</label>
+      <input
+        type="text"
+        id="login-username"
+        name="username"
+        placeholder="Masukkan username Anda"
+        class="w-full px-3 py-2 text-sm border border-gray-300 rounded focus:outline-none focus:border-blue-500"
+        required
+      >
+    </div>
+    <div>
+      <label class="block text-sm font-medium text-gray-700 mb-1">Password</label>
+      <input
+        type="password"
+        id="login-password"
+        name="password"
+        placeholder="Masukkan password"
+        class="w-full px-3 py-2 text-sm border border-gray-300 rounded focus:outline-none focus:border-blue-500"
+        required
+      >
+    </div>
+    <button type="submit" class="w-full py-2 text-sm font-medium bg-blue-600 text-white rounded hover:bg-blue-700">
+      Masuk
+    </button>
+  </form>
+
+  <!-- Form Register Customer -->
+  <form id="form-register" method="POST" action="/login" class="space-y-4 {{if not .Register}}hidden{{end}}">
+    <input type="hidden" name="action" value="register">
+    <div>
+      <label class="block text-sm font-medium text-gray-700 mb-1">Username</label>
+      <input
+        type="text"
+        name="username"
+        placeholder="Contoh: andi_saputra"
+        class="w-full px-3 py-2 text-sm border border-gray-300 rounded focus:outline-none focus:border-blue-500"
+        required
+      >
+    </div>
+    <div>
+      <label class="block text-sm font-medium text-gray-700 mb-1">Email</label>
+      <input
+        type="email"
+        name="email"
+        placeholder="contoh@email.com"
+        class="w-full px-3 py-2 text-sm border border-gray-300 rounded focus:outline-none focus:border-blue-500"
+      >
+    </div>
+    <div>
+      <label class="block text-sm font-medium text-gray-700 mb-1">Password</label>
+      <input
+        type="password"
+        name="password"
+        placeholder="Buat password baru"
+        class="w-full px-3 py-2 text-sm border border-gray-300 rounded focus:outline-none focus:border-blue-500"
+        required
+      >
+    </div>
+    <button type="submit" class="w-full py-2 text-sm font-medium bg-gray-800 text-white rounded hover:bg-gray-900">
+      Daftar sebagai Customer
+    </button>
+  </form>
+
+  <!-- Akun contoh untuk uji coba cepat ke-3 role -->
+  <div class="mt-6 pt-4 border-t border-gray-200">
+    <p class="text-xs font-semibold text-gray-700 mb-2">Akun Contoh (Klik untuk isi otomatis):</p>
+    <div class="grid grid-cols-3 gap-2 text-xs">
+      <button type="button" class="btn-demo-fill px-2 py-1.5 border border-gray-300 rounded hover:bg-gray-50 text-left"
+              data-user="budi" data-pass="123">
+        <div class="font-semibold text-gray-900">Customer</div>
+        <div class="text-gray-500">budi / 123</div>
+      </button>
+      <button type="button" class="btn-demo-fill px-2 py-1.5 border border-gray-300 rounded hover:bg-gray-50 text-left"
+              data-user="pegawai" data-pass="123">
+        <div class="font-semibold text-gray-900">Pegawai</div>
+        <div class="text-gray-500">pegawai / 123</div>
+      </button>
+      <button type="button" class="btn-demo-fill px-2 py-1.5 border border-gray-300 rounded hover:bg-gray-50 text-left"
+              data-user="admin" data-pass="123">
+        <div class="font-semibold text-gray-900">Admin</div>
+        <div class="text-gray-500">admin / 123</div>
+      </button>
+    </div>
+  </div>
+</div>
+
+{{template "footer" .}}

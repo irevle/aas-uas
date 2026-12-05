@@ -1,0 +1,62 @@
+{{template "header" .}}
+
+<div class="flex items-center justify-between mb-5">
+  <div>
+    <h1 class="text-xl font-bold text-gray-900">Pesanan Saya</h1>
+    <p class="text-sm text-gray-500">Daftar pembelian langsung dan pemesanan yang menunggu persetujuan pegawai.</p>
+  </div>
+  <a href="/" class="px-3 py-1.5 text-sm border border-gray-300 rounded bg-white hover:bg-gray-50">Belanja Lagi</a>
+</div>
+
+<div class="bg-white border border-gray-200 rounded overflow-x-auto">
+  <table class="w-full text-sm text-left">
+    <thead class="bg-gray-50 border-b border-gray-200 text-gray-600">
+      <tr>
+        <th class="px-4 py-3 font-medium">ID</th>
+        <th class="px-4 py-3 font-medium">Buku</th>
+        <th class="px-4 py-3 font-medium">Jumlah</th>
+        <th class="px-4 py-3 font-medium">Total</th>
+        <th class="px-4 py-3 font-medium">Pembayaran</th>
+        <th class="px-4 py-3 font-medium">Jenis</th>
+        <th class="px-4 py-3 font-medium">Status Bayar</th>
+        <th class="px-4 py-3 font-medium">Status Pesanan</th>
+        <th class="px-4 py-3 font-medium">Tanggal</th>
+      </tr>
+    </thead>
+    <tbody class="divide-y divide-gray-200">
+      {{range .Orders}}
+      <tr>
+        <td class="px-4 py-3 text-gray-600">#{{.ID}}</td>
+        <td class="px-4 py-3 font-medium text-gray-900">{{.ProductName}}</td>
+        <td class="px-4 py-3">{{.Items}}</td>
+        <td class="px-4 py-3 font-medium">{{formatRp .TotalPrice}}</td>
+        <td class="px-4 py-3">{{.Payment}}</td>
+        <td class="px-4 py-3 text-gray-600">{{.OrderType}}</td>
+        <td class="px-4 py-3">
+          {{if eq .PayStatus "Paid"}}
+          <span class="px-2 py-0.5 text-xs rounded bg-emerald-50 text-emerald-700 border border-emerald-200">Paid</span>
+          {{else}}
+          <span class="px-2 py-0.5 text-xs rounded bg-gray-100 text-gray-700 border border-gray-200">Unpaid</span>
+          {{end}}
+        </td>
+        <td class="px-4 py-3">
+          {{if eq .PreorderState "Done"}}
+          <span class="px-2 py-0.5 text-xs rounded bg-emerald-50 text-emerald-700 border border-emerald-200">Disetujui / Selesai</span>
+          {{else if eq .PreorderState "Waiting"}}
+          <span class="px-2 py-0.5 text-xs rounded bg-amber-50 text-amber-700 border border-amber-200">Menunggu Persetujuan</span>
+          {{else}}
+          <span class="px-2 py-0.5 text-xs rounded bg-red-50 text-red-700 border border-red-200">Dibatalkan</span>
+          {{end}}
+        </td>
+        <td class="px-4 py-3 text-xs text-gray-500">{{formatTime .CreatedAt}}</td>
+      </tr>
+      {{else}}
+      <tr>
+        <td colspan="9" class="px-4 py-8 text-center text-gray-500">Belum ada transaksi atau pemesanan.</td>
+      </tr>
+      {{end}}
+    </tbody>
+  </table>
+</div>
+
+{{template "footer" .}}

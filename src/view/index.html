@@ -1,12 +1,161 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <link rel="stylesheet" href="/build/css/">
-    <title>Document</title>
-</head>
-<body>
-    <h1 class="text-4xl text-cyan-300">tesss</h1>
-</body>
-</html>
+{{template "header" .}}
+
+<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6">
+  <div>
+    <h1 class="text-xl font-bold text-gray-900">Katalog Buku</h1>
+    <p class="text-sm text-gray-500">Pilih buku untuk dibeli langsung atau dipesan terlebih dahulu.</p>
+  </div>
+
+  <!-- Form pencarian & filter genre -->
+  <form method="GET" action="/" class="flex flex-wrap items-center gap-2">
+    <input
+      type="text"
+      id="search-book"
+      name="q"
+      value="{{.Query}}"
+      placeholder="Cari judul atau penulis..."
+      class="w-56 px-3 py-1.5 text-sm bg-white border border-gray-300 rounded focus:outline-none focus:border-blue-500"
+    >
+    <select
+      id="filter-genre"
+      name="genre"
+      class="px-3 py-1.5 text-sm bg-white border border-gray-300 rounded focus:outline-none focus:border-blue-500"
+    >
+      <option value="">Semua Genre</option>
+      {{$selected := .Genre}}
+      {{range .Genres}}
+      <option value="{{.Name}}" {{if eq .Name $selected}}selected{{end}}>{{.Name}}</option>
+      {{end}}
+    </select>
+    <button type="submit" class="px-3 py-1.5 text-sm bg-gray-800 text-white rounded hover:bg-gray-900">Cari</button>
+  </form>
+</div>
+
+<!-- Grid daftar buku -->
+<div id="book-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+  {{range .Products}}
+  <div class="book-card bg-white border border-gray-200 rounded p-4 flex flex-col justify-between"
+       data-title="{{.Name}}" data-author="{{.Author}}" data-genres="{{join .Genres ","}}">
+    <div>
+      <!-- Cover buku sederhana -->
+      {{if .Thumbnail}}
+      <img src="{{.Thumbnail}}" alt="{{.Name}}" class="w-full h-40 object-cover rounded border border-gray-200 mb-3">
+      {{else}}
+      <div class="w-full h-40 rounded border border-gray-200 bg-gray-100 flex flex-col items-center justify-center p-4 text-center mb-3">
+        <span class="text-sm font-semibold text-gray-800 line-clamp-2">{{.Name}}</span>
+        <span class="text-xs text-gray-500 mt-1">{{.Author}}</span>
+      </div>
+      {{end}}
+
+      <div class="flex items-start justify-between gap-2">
+        <h2 class="font-semibold text-gray-900 text-base leading-snug">{{.Name}}</h2>
+        <span class="text-xs text-gray-600 shrink-0">Rating {{.Rating}}</span>
+      </div>
+      <p class="text-xs text-gray-500 mt-0.5">{{.Author}}</p>
+
+      <div class="flex flex-wrap gap-1 mt-2">
+        {{range .Genres}}
+        <span class="px-2 py-0.5 text-xs bg-gray-100 text-gray-700 rounded border border-gray-200">{{.}}</span>
+        {{end}}
+      </div>
+
+      <p class="text-xs text-gray-600 mt-2 line-clamp-2">{{.Description}}</p>
+    </div>
+
+    <div class="mt-4 pt-3 border-t border-gray-100">
+      <div class="flex items-center justify-between mb-3">
+        <span class="text-base font-bold text-gray-900">{{formatRp .Price}}</span>
+        {{if gt .Stock 0}}
+        <span class="text-xs text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded">Stok: {{.Stock}}</span>
+        {{else}}
+        <span class="text-xs text-amber-700 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded">Stok habis (Bisa Pesan)</span>
+        {{end}}
+      </div>
+
+      <div class="flex gap-2">
+        <button
+          type="button"
+          class="btn-detail flex-1 px-3 py-1.5 text-sm border border-gray-300 text-gray-700 rounded hover:bg-gray-50"
+          data-id="{{.ID}}"
+        >
+          Detail
+        </button>
+        {{if gt .Stock 0}}
+        <button
+          type="button"
+          class="btn-add-cart flex-1 px-3 py-1.5 text-sm bg-blue-600 text-white rounded hover:bg-blue-700"
+          data-id="{{.ID}}"
+        >
+          + Keranjang
+        </button>
+        {{else}}
+        <button
+          type="button"
+          class="btn-add-cart flex-1 px-3 py-1.5 text-sm bg-amber-600 text-white rounded hover:bg-amber-700"
+          data-id="{{.ID}}"
+        >
+          Pesan Dulu
+        </button>
+        {{end}}
+      </div>
+    </div>
+  </div>
+  {{else}}
+  <div class="col-span-full bg-white border border-gray-200 rounded p-8 text-center text-sm text-gray-500">
+    Buku tidak ditemukan.
+  </div>
+  {{end}}
+</div>
+
+<!-- Modal Detail Buku & Ulasan -->
+<div id="detail-modal" class="hidden fixed inset-0 z-40 bg-black/40 flex items-center justify-center p-4">
+  <div class="bg-white border border-gray-200 rounded max-w-lg w-full p-5 max-h-[90vh] overflow-y-auto">
+    <div class="flex items-start justify-between gap-3 pb-3 border-b border-gray-200">
+      <div>
+        <h3 id="modal-book-title" class="text-lg font-bold text-gray-900">Judul Buku</h3>
+        <p id="modal-book-author" class="text-xs text-gray-500">Penulis</p>
+      </div>
+      <button type="button" id="close-detail-modal" class="text-sm text-gray-500 hover:text-gray-800 px-2 py-1 border border-gray-200 rounded">Tutup</button>
+    </div>
+
+    <div class="py-3 space-y-2 text-sm">
+      <div class="flex items-center justify-between">
+        <span id="modal-book-price" class="font-bold text-gray-900 text-base">Rp 0</span>
+        <span id="modal-book-stock" class="text-xs px-2 py-0.5 rounded bg-gray-100 text-gray-700">Stok: 0</span>
+      </div>
+      <p id="modal-book-desc" class="text-gray-700 leading-relaxed"></p>
+    </div>
+
+    <div class="pt-3 border-t border-gray-200">
+      <h4 class="text-sm font-semibold text-gray-900 mb-2">Ulasan Pembeli</h4>
+      <div id="modal-reviews" class="space-y-2 text-sm mb-3">
+        <p class="text-xs text-gray-500">Memuat ulasan...</p>
+      </div>
+
+      {{if .User}}
+      <form id="form-add-review" class="space-y-2 pt-2 border-t border-gray-100">
+        <input type="hidden" id="review-product-id" name="product_id" value="">
+        <div class="flex gap-2">
+          <select name="rating" class="px-2 py-1.5 text-sm border border-gray-300 rounded bg-white">
+            <option value="5">Rating 5</option>
+            <option value="4">Rating 4</option>
+            <option value="3">Rating 3</option>
+            <option value="2">Rating 2</option>
+            <option value="1">Rating 1</option>
+          </select>
+          <input
+            type="text"
+            name="comment"
+            placeholder="Tulis komentar singkat tentang buku ini..."
+            class="flex-1 px-3 py-1.5 text-sm border border-gray-300 rounded focus:outline-none focus:border-blue-500"
+            required
+          >
+          <button type="submit" class="px-3 py-1.5 text-sm bg-gray-800 text-white rounded hover:bg-gray-900">Kirim</button>
+        </div>
+      </form>
+      {{end}}
+    </div>
+  </div>
+</div>
+
+{{template "footer" .}}
