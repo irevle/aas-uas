@@ -1,1 +1,5 @@
+.env*
 src/build
+public/build
+node_modules
+dockerfiles/postgres

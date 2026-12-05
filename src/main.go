@@ -1,9 +1,9 @@
 package main
 
-import(
-	
+import (
+	"aas-uas/src/backend/models"
 )
 
 func main(){
-	
+	models.ConnectDb()
 }
