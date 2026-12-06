@@ -118,3 +118,4 @@ CREATE TABLE IF NOT EXISTS preorder (
     ON DELETE NO ACTION ON UPDATE NO ACTION
 );
 CREATE INDEX IF NOT EXISTS fk_preorder_transaction1_idx ON preorder (transaction_id);
+ALTER TABLE role ADD CONSTRAINT role_users_unique UNIQUE (users_id);

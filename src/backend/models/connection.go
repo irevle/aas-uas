@@ -1,22 +1,19 @@
 package models
 
 import (
+	"context"
 	"database/sql"
 	"fmt"
 	"log"
 	"os"
+	"time"
 
 	_ "github.com/jackc/pgx/v5/stdlib"
-	"github.com/joho/godotenv"
 )
 
 var Db *sql.DB
-func ConnectDb(){
-	err := godotenv.Load()
-	if err != nil {
-		log.Println("Error ConnectDb : .env gak bisa dibaca")
-	}
 
+func ConnectDb() {
 	connStr := fmt.Sprintf(
 		"postgres://%s:%s@%s:%s/%s?sslmode=disable",
 		os.Getenv("DB_USER"),
@@ -26,16 +23,21 @@ func ConnectDb(){
 		os.Getenv("DB_NAME"),
 	)
 
+	var err error
 	Db, err = sql.Open("pgx", connStr)
-	if err != nil{
-		log.Fatal("Error ConnectDb: gagal connect db")
-	}
-	defer Db.Close()
-
-	err = Db.Ping()
 	if err != nil {
-		log.Fatalln("Error ConnectDb: gagal ping db")
+		log.Fatalf("ConnectDb: gagal membuka db: %v", err)
 	}
 
-	fmt.Println("Conected!")
+	Db.SetMaxOpenConns(10)
+	Db.SetMaxIdleConns(5)
+	Db.SetConnMaxLifetime(time.Hour)
+
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+
+	if err := Db.PingContext(ctx); err != nil {
+		log.Fatalf("ConnectDb: gagal ping db: %v", err)
+	}
+	log.Println("DB connected")
 }
