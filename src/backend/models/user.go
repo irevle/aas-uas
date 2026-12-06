@@ -73,3 +73,57 @@ func CountUsers(ctx context.Context) (int64, error) {
 	err := Db.QueryRowContext(ctx, `SELECT count(*) FROM users`).Scan(&n)
 	return n, err
 }
+
+func ListUsers(ctx context.Context) ([]User, error) {
+	rows, err := Db.QueryContext(ctx, userSelect+` ORDER BY u.id`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var out []User
+	for rows.Next() {
+		var u User
+		if err := rows.Scan(&u.ID, &u.Username, &u.Password, &u.Email, &u.Photo, &u.Role); err != nil {
+			return nil, err
+		}
+		out = append(out, u)
+	}
+	return out, rows.Err()
+}
+
+func UpdateUser(ctx context.Context, id int64, email, photo *string) error {
+	res, err := Db.ExecContext(ctx,
+		`UPDATE users SET email = $1, photo = $2 WHERE id = $3`,
+		email, photo, id,
+	)
+	if err != nil {
+		return err
+	}
+	return affectedOrNotFound(res)
+}
+
+// DeleteUser menghapus role lalu user dalam satu transaksi (FK role.users_id NO ACTION).
+func DeleteUser(ctx context.Context, id int64) error {
+	tx, err := Db.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+
+	if _, err := tx.ExecContext(ctx, `DELETE FROM role WHERE users_id = $1`, id); err != nil {
+		return err
+	}
+	res, err := tx.ExecContext(ctx, `DELETE FROM users WHERE id = $1`, id)
+	if err != nil {
+		return err
+	}
+	n, err := res.RowsAffected()
+	if err != nil {
+		return err
+	}
+	if n == 0 {
+		return ErrNotFound
+	}
+	return tx.Commit()
+}

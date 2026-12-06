@@ -43,7 +43,8 @@ CREATE TABLE IF NOT EXISTS product (
   price BIGINT NOT NULL,
   rating REAL NOT NULL,
   thumbnail TEXT NULL,
-  description TEXT NULL
+  description TEXT NULL,
+  author TEXT NULL
 );
 
 -- Table genre
@@ -118,4 +119,24 @@ CREATE TABLE IF NOT EXISTS preorder (
     ON DELETE NO ACTION ON UPDATE NO ACTION
 );
 CREATE INDEX IF NOT EXISTS fk_preorder_transaction1_idx ON preorder (transaction_id);
+
+-- Table cart (keranjang belanja per user)
+CREATE TABLE IF NOT EXISTS cart (
+  id BIGSERIAL PRIMARY KEY,
+  users_id BIGINT NOT NULL,
+  product_id BIGINT NOT NULL,
+  qty INT NOT NULL DEFAULT 1,
+  CONSTRAINT fk_cart_users
+    FOREIGN KEY (users_id) REFERENCES users (id)
+    ON DELETE NO ACTION ON UPDATE NO ACTION,
+  CONSTRAINT fk_cart_product
+    FOREIGN KEY (product_id) REFERENCES product (id)
+    ON DELETE NO ACTION ON UPDATE NO ACTION,
+  CONSTRAINT cart_users_product_unique UNIQUE (users_id, product_id)
+);
+CREATE INDEX IF NOT EXISTS fk_cart_users_idx ON cart (users_id);
+CREATE INDEX IF NOT EXISTS fk_cart_product_idx ON cart (product_id);
+
+-- Migrasi idempoten untuk DB yang sudah terlanjur dibuat
+ALTER TABLE product ADD COLUMN IF NOT EXISTS author TEXT NULL;
 ALTER TABLE role ADD CONSTRAINT role_users_unique UNIQUE (users_id);

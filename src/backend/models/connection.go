@@ -13,6 +13,18 @@ import (
 
 var Db *sql.DB
 
+// affectedOrNotFound mengubah hasil Exec tanpa baris terpengaruh menjadi ErrNotFound.
+func affectedOrNotFound(res sql.Result) error {
+	n, err := res.RowsAffected()
+	if err != nil {
+		return err
+	}
+	if n == 0 {
+		return ErrNotFound
+	}
+	return nil
+}
+
 func ConnectDb() {
 	connStr := fmt.Sprintf(
 		"postgres://%s:%s@%s:%s/%s?sslmode=disable",

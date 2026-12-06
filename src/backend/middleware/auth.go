@@ -47,6 +47,28 @@ func RequireRole(role string) func(http.Handler) http.Handler {
 	}
 }
 
+// RequireAnyRole mengizinkan akses bila role user termasuk salah satu role yang diberikan.
+func RequireAnyRole(roles ...string) func(http.Handler) http.Handler {
+	allowed := make(map[string]struct{}, len(roles))
+	for _, role := range roles {
+		allowed[role] = struct{}{}
+	}
+	return func(next http.Handler) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			u := UserFrom(r.Context())
+			if u == nil {
+				helpers.Error(w, http.StatusUnauthorized, "belum login")
+				return
+			}
+			if _, ok := allowed[u.Role]; !ok {
+				helpers.Error(w, http.StatusForbidden, "akses ditolak")
+				return
+			}
+			next.ServeHTTP(w, r)
+		})
+	}
+}
+
 func UserFrom(ctx context.Context) *models.User {
 	u, _ := ctx.Value(userKey).(*models.User)
 	return u
