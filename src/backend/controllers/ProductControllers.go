@@ -1,6 +1,7 @@
 package controllers
 
 import (
+	"errors"
 	"net/http"
 	"strings"
 
@@ -134,6 +135,38 @@ func (ProductController) Update(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	helpers.JSON(w, http.StatusOK, p)
+}
+
+type stockRequest struct {
+	Delta int `json:"delta"`
+}
+
+// AdjustStock menangani PATCH /products/{id}/stock (Staff/Admin).
+func (ProductController) AdjustStock(w http.ResponseWriter, r *http.Request) {
+	id, err := parseID(r, "id")
+	if err != nil {
+		badRequest(w, "id tidak valid")
+		return
+	}
+	var req stockRequest
+	if !decode(w, r, &req) {
+		return
+	}
+	if req.Delta == 0 {
+		badRequest(w, "delta tidak boleh 0")
+		return
+	}
+
+	newStock, err := models.AdjustProductStock(r.Context(), id, req.Delta)
+	if err != nil {
+		if errors.Is(err, models.ErrInsufficientStock) {
+			badRequest(w, "stok tidak boleh negatif")
+			return
+		}
+		writeModelError(w, err)
+		return
+	}
+	helpers.JSON(w, http.StatusOK, map[string]any{"id": id, "stock": newStock})
 }
 
 func (ProductController) Delete(w http.ResponseWriter, r *http.Request) {

@@ -16,6 +16,17 @@ func JSON(w http.ResponseWriter, status int, data any) {
 	_ = json.NewEncoder(w).Encode(map[string]any{"data": data})
 }
 
+// JSONRaw menulis object JSON datar tanpa pembungkus "data".
+// Dipakai endpoint /api/* yang dikonsumsi langsung oleh jQuery.
+func JSONRaw(w http.ResponseWriter, status int, data any) {
+	w.Header().Set("Content-Type", "application/json; charset=utf-8")
+	w.WriteHeader(status)
+	if data == nil {
+		return
+	}
+	_ = json.NewEncoder(w).Encode(data)
+}
+
 func Error(w http.ResponseWriter, status int, msg string) {
 	w.Header().Set("Content-Type", "application/json; charset=utf-8")
 	w.WriteHeader(status)

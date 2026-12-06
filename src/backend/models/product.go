@@ -75,6 +75,54 @@ func FilterProducts(ctx context.Context, q string, genreID, limit, offset int64)
 	return scanProducts(rows)
 }
 
+// ProductWithGenres membawa daftar nama genre untuk kebutuhan halaman katalog.
+type ProductWithGenres struct {
+	Product
+	Genres []string `json:"genres"`
+}
+
+// ListProductsWithGenres mengambil produk beserta genre-nya, dengan filter kata kunci
+// (nama/author) dan nama genre opsional. String kosong berarti tanpa filter.
+func ListProductsWithGenres(ctx context.Context, q, genre string) ([]ProductWithGenres, error) {
+	rows, err := Db.QueryContext(ctx, `
+		SELECT p.id, p.name, p.stock, p.price, p.rating, p.thumbnail, p.description, p.author, g.genre
+		FROM product p
+		LEFT JOIN product_has_genre phg ON phg.product_id = p.id
+		LEFT JOIN genre g ON g.id = phg.genre_id
+		WHERE ($1 = '' OR p.name ILIKE '%' || $1 || '%' OR COALESCE(p.author, '') ILIKE '%' || $1 || '%')
+		  AND ($2 = '' OR EXISTS (
+		      SELECT 1 FROM product_has_genre phg2
+		      JOIN genre g2 ON g2.id = phg2.genre_id
+		      WHERE phg2.product_id = p.id AND g2.genre = $2
+		  ))
+		ORDER BY p.id, g.genre`, q, genre)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var out []ProductWithGenres
+	var cur *ProductWithGenres
+	for rows.Next() {
+		var p Product
+		var genreName *string
+		if err := rows.Scan(
+			&p.ID, &p.Name, &p.Stock, &p.Price, &p.Rating,
+			&p.Thumbnail, &p.Description, &p.Author, &genreName,
+		); err != nil {
+			return nil, err
+		}
+		if cur == nil || cur.ID != p.ID {
+			out = append(out, ProductWithGenres{Product: p})
+			cur = &out[len(out)-1]
+		}
+		if genreName != nil {
+			cur.Genres = append(cur.Genres, *genreName)
+		}
+	}
+	return out, rows.Err()
+}
+
 func CountProducts(ctx context.Context) (int64, error) {
 	var n int64
 	err := Db.QueryRowContext(ctx, `SELECT count(*) FROM product`).Scan(&n)
@@ -102,6 +150,26 @@ func UpdateProduct(ctx context.Context, p Product) error {
 		return err
 	}
 	return affectedOrNotFound(res)
+}
+
+// AdjustProductStock menambah/mengurangi stok dan mengembalikan stok terbaru.
+// Perubahan yang membuat stok negatif ditolak dengan ErrInsufficientStock.
+func AdjustProductStock(ctx context.Context, id int64, delta int) (int, error) {
+	var stock int
+	err := Db.QueryRowContext(ctx,
+		`UPDATE product SET stock = stock + $1 WHERE id = $2 AND stock + $1 >= 0 RETURNING stock`,
+		delta, id,
+	).Scan(&stock)
+	if errors.Is(err, sql.ErrNoRows) {
+		if _, getErr := GetProductByID(ctx, id); getErr != nil {
+			return 0, getErr
+		}
+		return 0, ErrInsufficientStock
+	}
+	if err != nil {
+		return 0, err
+	}
+	return stock, nil
 }
 
 func DeleteProduct(ctx context.Context, id int64) error {

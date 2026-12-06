@@ -66,6 +66,59 @@ func ListReviews(ctx context.Context, limit, offset int) ([]Review, error) {
 	return scanReviews(rows)
 }
 
+// ReviewWithUser membawa nama pengulas untuk kebutuhan detail produk.
+type ReviewWithUser struct {
+	ID        int64    `json:"id"`
+	UsersID   int64    `json:"users_id"`
+	Username  string   `json:"username"`
+	ProductID int64    `json:"product_id"`
+	Rating    *float32 `json:"rating"`
+	Comment   *string  `json:"comment"`
+}
+
+// ListReviewsWithUserByProduct mengambil ulasan satu produk beserta username pengulas.
+func ListReviewsWithUserByProduct(ctx context.Context, productID int64) ([]ReviewWithUser, error) {
+	rows, err := Db.QueryContext(ctx, `
+		SELECT r.id, r.users_id, u.username, r.product_id, r.rating, r.comment
+		FROM review r
+		JOIN users u ON u.id = r.users_id
+		WHERE r.product_id = $1
+		ORDER BY r.id DESC`, productID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var out []ReviewWithUser
+	for rows.Next() {
+		var rv ReviewWithUser
+		if err := rows.Scan(&rv.ID, &rv.UsersID, &rv.Username, &rv.ProductID, &rv.Rating, &rv.Comment); err != nil {
+			return nil, err
+		}
+		out = append(out, rv)
+	}
+	return out, rows.Err()
+}
+
+// HasReview mengecek apakah user sudah pernah mengulas produk tertentu.
+func HasReview(ctx context.Context, usersID, productID int64) (bool, error) {
+	var exists bool
+	err := Db.QueryRowContext(ctx,
+		`SELECT EXISTS (SELECT 1 FROM review WHERE users_id = $1 AND product_id = $2)`,
+		usersID, productID,
+	).Scan(&exists)
+	return exists, err
+}
+
+// RefreshProductRating menghitung ulang rata-rata rating produk dari tabel review.
+func RefreshProductRating(ctx context.Context, productID int64) error {
+	_, err := Db.ExecContext(ctx, `
+		UPDATE product
+		SET rating = COALESCE((SELECT avg(rating) FROM review WHERE product_id = $1), 0)
+		WHERE id = $1`, productID)
+	return err
+}
+
 func CreateReview(ctx context.Context, rv Review) (int64, error) {
 	var id int64
 	err := Db.QueryRowContext(ctx,

@@ -42,6 +42,12 @@ func GetGenreByID(ctx context.Context, id int64) (*Genre, error) {
 	return scanGenre(Db.QueryRowContext(ctx, genreSelect+` WHERE id = $1`, id))
 }
 
+// GetGenreByName mencari genre tanpa membedakan huruf besar/kecil.
+func GetGenreByName(ctx context.Context, name string) (*Genre, error) {
+	return scanGenre(Db.QueryRowContext(ctx,
+		genreSelect+` WHERE lower(genre) = lower($1) LIMIT 1`, name))
+}
+
 func ListGenres(ctx context.Context, limit, offset int) ([]Genre, error) {
 	rows, err := Db.QueryContext(ctx, genreSelect+` ORDER BY id LIMIT $1 OFFSET $2`, limit, offset)
 	if err != nil {

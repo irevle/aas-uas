@@ -202,7 +202,35 @@ $(document).ready(() => {
   $('#btn-checkout-buy').on('click', () => submitCheckout('buy'));
   $('#btn-checkout-preorder').on('click', () => submitCheckout('preorder'));
 
-  // --- 4. PANEL PEGAWAI / STAFF ---
+  // --- 4. ULASAN DARI HALAMAN PESANAN ---
+  $('.btn-review-order').on('click', function () {
+    $('#review-order-id').val($(this).data('order-id'));
+    $('#review-product-name').text($(this).data('product-name'));
+    $('#form-order-review').find('textarea[name="comment"]').val('');
+    $('#review-modal').removeClass('hidden');
+  });
+
+  $('#close-review-modal').on('click', () => $('#review-modal').addClass('hidden'));
+
+  $('#review-modal').on('click', function (e) {
+    if (e.target === this) {
+      $(this).addClass('hidden');
+    }
+  });
+
+  $('#form-order-review').on('submit', function (e) {
+    e.preventDefault();
+    $.post('/api/orders/review', $(this).serialize())
+      .done((res) => {
+        showToast(res.message);
+        setTimeout(() => window.location.reload(), 400);
+      })
+      .fail((xhr) => {
+        showToast(xhr.responseJSON?.error || 'Gagal mengirim ulasan', true);
+      });
+  });
+
+  // --- 5. PANEL PEGAWAI / STAFF ---
   setupTabs('.staff-nav-btn', '.staff-tab');
 
   $('.btn-filter-order').on('click', function () {
@@ -250,7 +278,7 @@ $(document).ready(() => {
       .fail((xhr) => showToast(xhr.responseJSON?.error || 'Gagal menambah buku', true));
   });
 
-  // --- 5. DASHBOARD KHUSUS ADMIN ---
+  // --- 6. DASHBOARD KHUSUS ADMIN ---
   setupTabs('.admin-nav-btn', '.admin-tab');
 
   $('#form-admin-user').on('submit', function (e) {

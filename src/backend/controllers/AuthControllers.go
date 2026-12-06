@@ -50,11 +50,7 @@ func (AuthController) Register(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// user pertama otomatis Admin
 	role := "User"
-	if n, err := models.CountUsers(r.Context()); err == nil && n == 0 {
-		role = "Admin"
-	}
 
 	id, err := models.CreateUser(r.Context(), req.Username, hash, req.Email, role)
 	if err != nil {
