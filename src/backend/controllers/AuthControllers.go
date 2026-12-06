@@ -6,8 +6,6 @@ import (
 	"strings"
 
 	"github.com/jackc/pgx/v5/pgconn"
-
-	"aas-uas/src/backend/auth"
 	"aas-uas/src/backend/helpers"
 	"aas-uas/src/backend/middleware"
 	"aas-uas/src/backend/models"
@@ -69,12 +67,12 @@ func (AuthController) Register(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	token, err := auth.NewToken(id)
+	token, err := middleware.NewToken(id)
 	if err != nil {
 		helpers.Error(w, http.StatusInternalServerError, "gagal membuat sesi")
 		return
 	}
-	auth.SetSessionCookie(w, token)
+	middleware.SetSessionCookie(w, token)
 
 	u, err := models.GetUserByID(r.Context(), id)
 	if err != nil {
@@ -97,17 +95,17 @@ func (AuthController) Login(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	token, err := auth.NewToken(u.ID)
+	token, err := middleware.NewToken(u.ID)
 	if err != nil {
 		helpers.Error(w, http.StatusInternalServerError, "gagal membuat sesi")
 		return
 	}
-	auth.SetSessionCookie(w, token)
+	middleware.SetSessionCookie(w, token)
 	helpers.JSON(w, http.StatusOK, u)
 }
 
 func (AuthController) Logout(w http.ResponseWriter, r *http.Request) {
-	auth.ClearSessionCookie(w)
+	middleware.ClearSessionCookie(w)
 	w.WriteHeader(http.StatusNoContent)
 }
 

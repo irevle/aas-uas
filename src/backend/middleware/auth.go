@@ -4,7 +4,6 @@ import (
 	"context"
 	"net/http"
 
-	"aas-uas/src/backend/auth"
 	"aas-uas/src/backend/helpers"
 	"aas-uas/src/backend/models"
 )
@@ -15,12 +14,12 @@ const userKey ctxKey = "user"
 
 func RequireAuth(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		raw, err := auth.SessionCookie(r)
+		raw, err := SessionCookie(r)
 		if err != nil {
 			helpers.Error(w, http.StatusUnauthorized, "belum login")
 			return
 		}
-		uid, err := auth.ParseToken(raw)
+		uid, err := ParseToken(raw)
 		if err != nil {
 			helpers.Error(w, http.StatusUnauthorized, "sesi tidak valid")
 			return
